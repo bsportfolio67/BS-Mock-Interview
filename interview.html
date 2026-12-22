@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCAS Mock Interview - All-in-One Pro Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                🎓 TCAS Mock Interview & Peer Feedback (Pro Ultimate)
+            </h1>
+            <span class="text-sm bg-indigo-700 px-3 py-1 rounded-full">ระบบจำลองสอบครบวงจร</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        
+        <!-- Step 1: Setup Section -->
+        <section id="setupSection" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+            <h2 class="text-lg font-semibold text-slate-700 mb-4">1. ตั้งค่าการจำลองการสัมภาษณ์ (เวลา ~10 นาที / 5 สเต็ป)</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">คณะ</label>
+                    <select id="facultySelect" onchange="updateMajors()" class="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <option value="แพทยศาสตร์">คณะแพทยศาสตร์</option>
+                        <option value="วิศวกรรมศาสตร์">คณะวิศวกรรมศาสตร์</option>
+                        <option value="นิเทศศาสตร์">คณะนิเทศศาสตร์</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">สาขาวิชา (เจาะลึก)</label>
+                    <select id="majorSelect" class="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+            </div>
+
+            <!-- Mode Selection -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 mb-1">โหมดการบันทึก</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="flex items-center p-3 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
+                        <input type="radio" name="recordMode" value="video" checked class="text-indigo-600 h-4 w-4">
+                        <span class="ml-2 text-sm font-medium text-slate-700">🎥 เปิดกล้องและเสียง (Full Video)</span>
+                    </label>
+                    <label class="flex items-center p-3 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
+                        <input type="radio" name="recordMode" value="audio" class="text-indigo-600 h-4 w-4">
+                        <span class="ml-2 text-sm font-medium text-slate-700">🎙️ บันทึกเฉพาะเสียง (Audio Only)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Faculty Guide Box -->
+            <div id="facultyGuide" class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-sm mb-6">
+                <span class="font-bold block mb-1">💡 เคล็ดลับพิชิตคณะนี้:</span>
+                <p id="guideText">กำลังโหลดคำแนะนำ...</p>
+            </div>
+
+            <button onclick="startInterviewSession()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-medium transition shadow-sm">
+                🚀 เข้าสู่ห้องสัมภาษณ์เสมือนจริง
+            </button>
+        </section>
+
+        <!-- Step 2: Interview Room (Hidden initially) -->
+        <section id="interviewRoom" class="hidden">
+            <!-- Progress & Timer Bar -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-4 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <span id="stepBadge" class="text-xs bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-bold">สเต็ปที่ 1/5</span>
+                    <h3 id="stepTitle" class="text-md font-bold text-slate-800 mt-1">หัวข้อคำถาม</h3>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right text-sm">
+                        <span id="timerDisplay" class="font-mono text-lg font-bold text-red-600">02:00</span>
+                        <span class="text-xs text-slate-500 block">เวลาที่เหลือ</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Timer Progress Line -->
+            <div class="w-full bg-slate-200 h-2 rounded-full mb-4 overflow-hidden">
+                <div id="timerBar" class="bg-indigo-600 h-full transition-all duration-1000" style="width: 100%;"></div>
+            </div>
+
+            <!-- Question Box -->
+            <div class="bg-indigo-900 text-white p-6 rounded-xl shadow-md mb-6 relative">
+                <span class="text-xs uppercase tracking-wider text-indigo-300 font-bold block mb-1">คำถามจากกรรมการ (อาจารย์ผู้สัมภาษณ์):</span>
+                <p id="currentQuestionText" class="text-lg font-medium leading-relaxed">กำลังโหลดคำถาม...</p>
+            </div>
+
+            <!-- Notes Pad (กระดาษโน้ตกันลืม) -->
+            <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl mb-6">
+                <label class="block text-xs font-bold text-amber-800 uppercase mb-1">📝 กระดาษโน้ตกันลืม (ร่างประเด็นคำตอบก่อนพูด):</label>
+                <textarea id="userNotes" rows="2" placeholder="พิมพ์ประเด็นสำคัญสั้นๆ เช่น 1. จุดเริ่มต้นแรงบันดาลใจ 2. ผลงานเด่น..." class="w-full p-2.5 text-sm border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 bg-white"></textarea>
+            </div>
+
+            <!-- Media Recorder Preview Area -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+                <div id="videoContainer" class="aspect-video bg-black rounded-lg overflow-hidden relative mb-4 flex items-center justify-center">
+                    <video id="webcamPreview" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div id="audioPlaceholder" class="absolute inset-0 flex-col items-center justify-center text-white hidden bg-slate-900">
+                        <div class="text-5xl mb-2">🎙️</div>
+                        <p class="text-sm text-slate-300">โหมดบันทึกเสียงเท่านั้น</p>
+                    </div>
+                    <div id="recordingStatus" class="absolute top-4 left-4 bg-red-600 text-white text-xs px-3 py-1 rounded-full font-bold animate-pulse hidden">
+                        🔴 กำลังบันทึกคำตอบ (REC)
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 justify-between items-center">
+                    <div class="flex gap-2">
+                        <button id="btnStart" onclick="initializeRecorder()" class="bg-slate-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium">เปิดใช้งานอุปกรณ์พร้อมสอบ</button>
+                        <button id="btnRecord" onclick="toggleRecord()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium hidden">กดเริ่มพูดตอบคำถาม</button>
+                    </div>
+
+                    <!-- Action Download & Next -->
+                    <div id="actionContainer" class="hidden flex flex-wrap gap-2 items-center">
+                        <span class="text-xs text-slate-500 font-medium w-full block">📥 โหลดไฟล์ข้อนี้เก็บไว้:</span>
+                        <a id="downloadPC" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-medium cursor-pointer shadow-sm">💻 โหลดคอม (.webm)</a>
+                        <a id="downloadMobile" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-xs font-medium cursor-pointer shadow-sm">📱 โหลดไอโฟน (.mp4)</a>
+                        <button onclick="nextStep()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-medium shadow-sm">ไปข้อถัดไป ➔</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 3: Summary Dashboard (Hidden until finished) -->
+        <section id="summarySection" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hidden">
+            <h2 class="text-2xl font-bold text-indigo-600 mb-2">🎉 ยินดีด้วย! คุณจำลองการสัมภาษณ์ครบทุกขั้นตอนแล้ว</h2>
+            <p class="text-slate-600 mb-6">คุณได้ฝึกฝนครบทั้ง 5 สเต็ป (ใช้เวลาจำลองรวมประมาณ 10 นาที) สามารถตรวจสอบรายการไฟล์ที่ดาวน์โหลดและเริ่มฝึกซ้อมใหม่ได้ทันที</p>
+            
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-6">
+                <h3 class="font-bold text-slate-700 mb-2">📋 สรุปข้อมูลการฝึกซ้อม:</h3>
+                <ul class="text-sm text-slate-600 space-y-1">
+                    <li>• คณะเป้าหมาย: <span id="summaryFaculty" class="font-semibold text-indigo-600"></span></li>
+                    <li>• สาขาวิชา: <span id="summaryMajor" class="font-semibold text-slate-800"></span></li>
+                    <li>• จำนวนข้อที่ฝึกตอบ: <span class="font-semibold text-emerald-600">5 ข้อสมบูรณ์</span></li>
+                </ul>
+            </div>
+
+            <button onclick="location.reload()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-medium transition shadow-sm">
+                🔄 เริ่มต้นจำลองสอบใหม่อีกครั้ง
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        const interviewData = {
+            "แพทยศาสตร์": {
+                guide: "เน้นตอบด้วยความมีเมตตา มีเหตุผลเชิงจริยธรรม และแสดงให้เห็นถึงความอึดอดทนต่อสภาวะกดดันสูง",
+                majors: {
+                    "สาขาแพทยศาสตร์บัณฑิต": [
+                        { stepTitle: "สเต็ปที่ 1: แรงบันดาลใจและตัวตน", text: "ให้คุณแนะนำตัวเป็นเวลา 2 นาที และเล่าเหตุการณ์สำคัญอะไรในชีวิตที่ทำให้คุณตัดสินใจเลือกเดินเส้นทาง 'แพทย์'?" },
+                        { stepTitle: "สเต็ปที่ 2: ระบบสาธารณสุข", text: "คุณมองว่าระบบสาธารณสุขไทยในปัจจุบันมีความท้าทายหลักเรื่องใด และคุณมีมุมมองอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 3: จริยธรรมแพทย์", text: "สมมติว่าต้องรักษาผู้ป่วยฉุกเฉินที่ไม่มีค่าใช้จ่ายและไม่มีญาติ คุณจะมีวิธีจัดการทางจริยธรรมอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 4: การจัดการความกดดัน", text: "อาชีพแพทย์มีความเครียดสูง คุณมีวิธีบริหารจัดการอารมณ์และจิตวิทยาของตนเองอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 5: วิสัยทัศน์อนาคต", text: "ในอีก 10 ปีข้างหน้า แพทย์ในอุดมคติที่คุณอยากเป็นคือแบบไหน?" }
+                    ]
+                }
+            },
+            "วิศวกรรมศาสตร์": {
+                guide: "เน้นการคิดเชิงตรรกะ (Logic) การแก้ปัญหาเฉพาะหน้า และทักษะการทำงานร่วมกับผู้อื่นในยุคเทคโนโลยีเปลี่ยนผ่าน",
+                majors: {
+                    "สาขาวิศวกรรมคอมพิวเตอร์": [
+                        { stepTitle: "สเต็ปที่ 1: พอร์ตโฟลิโอและผลงาน", text: "ช่วยเล่าโปรเจกต์ด้านซอฟต์แวร์หรือฮาร์ดแวร์ในพอร์ตโฟลิโอที่คุณภูมิใจที่สุด" },
+                        { stepTitle: "สเต็ปที่ 2: ตรรกะและการแก้ปัญหา", text: "หากต้องเขียนโปรแกรมแก้ปัญหาคอขวดการจราจรในเมืองใหญ่ คุณจะเลือกใช้อัลกอริทึมแนวทางใด?" },
+                        { stepTitle: "สเต็ปที่ 3: เทรนด์ AI และเทคโนโลยี", text: "ในยุคที่ Generative AI เติบโตเร็ว คุณคิดว่าคุณค่าของวิศวกรคอมพิวเตอร์คืออะไร?" },
+                        { stepTitle: "สเต็ปที่ 4: การทำงานเป็นทีม", text: "เล่าสถานการณ์ที่ทำงานกลุ่มแล้วเพื่อนไม่เห็นด้วยกับแนวทางเทคนิค มีวิธีเจรจาอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 5: เป้าหมาย Capstone Project", text: "หากได้เข้ามาเรียน คุณอยากสร้างนวัตกรรมเทคโนโลยีอะไรเพื่อแก้ปัญหาให้สังคมไทย?" }
+                    ]
+                }
+            },
+            "นิเทศศาสตร์": {
+                guide: "เน้นความคิดสร้างสรรค์ การรู้เท่าทันสื่อ จิตวิทยาผู้บริโภค และความฉับไวในการบริหารจัดการวิกฤต",
+                majors: {
+                    "สาขาการสื่อสารการตลาดดิจิทัล": [
+                        { stepTitle: "สเต็ปที่ 1: สไตล์สื่อและแรงบันดาลใจ", text: "แคมเปญการตลาดหรือครีเอเตอร์ช่องใดในรอบปีที่ผ่านมาที่ประสบความสำเร็จสูงสุดในมุมมองคุณ?" },
+                        { stepTitle: "สเต็ปที่ 2: พฤติกรรมผู้บริโภคยุคใหม่", text: "ปัจจุบันคนเสพสื่อสั้นและแบรนด์ภักดีลดลง นักสื่อสารการตลาดต้องปรับตัวอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 3: การจัดการวิกฤต (PR Crisis)", text: "สมมติแบรนด์ดังที่คุณดูแลเกิดดราม่าไวรัลโจมตีใน 2 ชั่วโมง คุณจะร่างแผนแก้ไขอย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 4: ความคิดสร้างสรรค์กับธุรกิจ", text: "หากลูกค้าต้องการยอดขายด่วน แต่ทีมอยากทำแบรนด์ระยะยาว คุณจะบาลานซ์อย่างไร?" },
+                        { stepTitle: "สเต็ปที่ 5: วิสัยทัศน์สื่ออนาคต", text: "คุณมองทิศทาง Metaverse หรือ AI Influencer ว่าจะเปลี่ยนโฉมวงการโฆษณาอย่างไร?" }
+                    ]
+                }
+            }
+        };
+
+        let selectedFaculty = "แพทยศาสตร์";
+        let selectedMajor = "สาขาแพทยศาสตร์บัณฑิต";
+        let isAudioOnly = false;
+        let currentStepIndex = 0;
+        let currentQuestionsList = [];
+
+        let mediaRecorder;
+        let recordedChunks = [];
+        let streamInstance = null;
+        
+        let timerInterval = null;
+        let timeLeft = 120; // 2 นาทีต่อข้อ
+
+        function updateMajors() {
+            const faculty = document.getElementById('facultySelect').value;
+            const majorSelect = document.getElementById('majorSelect');
+            majorSelect.innerHTML = "";
+
+            const facultyObj = interviewData[faculty];
+            document.getElementById('guideText').innerText = facultyObj.guide;
+
+            const majors = Object.keys(facultyObj.majors);
+            majors.forEach(major => {
+                const opt = document.createElement('option');
+                opt.value = major;
+                opt.textContent = major;
+                majorSelect.appendChild(opt);
+            });
+        }
+
+        updateMajors();
+        document.getElementById('facultySelect').addEventListener('change', updateMajors);
+
+        function startInterviewSession() {
+            selectedFaculty = document.getElementById('facultySelect').value;
+            selectedMajor = document.getElementById('majorSelect').value;
+            
+            const modeVal = document.querySelector('input[name="recordMode"]:checked').value;
+            isAudioOnly = (modeVal === 'audio');
+
+            currentQuestionsList = interviewData[selectedFaculty].majors[selectedMajor];
+            currentStepIndex = 0;
+
+            document.getElementById('setupSection').classList.add('hidden');
+            document.getElementById('interviewRoom').classList.remove('hidden');
+
+            if (isAudioOnly) {
+                document.getElementById('webcamPreview').classList.add('hidden');
+                document.getElementById('audioPlaceholder').classList.remove('hidden');
+                document.getElementById('audioPlaceholder').classList.add('flex');
+            } else {
+                document.getElementById('webcamPreview').classList.remove('hidden');
+                document.getElementById('audioPlaceholder').classList.add('hidden');
+                document.getElementById('audioPlaceholder').classList.remove('flex');
+            }
+
+            loadCurrentStepQuestion();
+        }
+
+        function loadCurrentStepQuestion() {
+            const q = currentQuestionsList[currentStepIndex];
+            document.getElementById('stepBadge').innerText = `สเต็ปที่ ${currentStepIndex + 1} จาก ${currentQuestionsList.length}`;
+            document.getElementById('stepTitle').innerText = q.stepTitle;
+            document.getElementById('currentQuestionText').innerText = q.text;
+            document.getElementById('userNotes').value = ""; // เคลียร์โน้ตเก่า
+
+            document.getElementById('actionContainer').classList.add('hidden');
+            resetTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 120;
+            updateTimerDisplay();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (mediaRecorder && mediaRecorder.state === 'recording') {
+                        toggleRecord(); // หยุดอัดอัตโนมัติเมื่อหมดเวลา
+                        alert('⏰ หมดเวลา 2 นาทีสำหรับข้อนี้แล้ว!');
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timerDisplay').innerText = `${mins}:${secs}`;
+            const percentage = (timeLeft / 120) * 100;
+            document.getElementById('timerBar').style.width = `${percentage}%`;
+        }
+
+        async function initializeRecorder() {
+            try {
+                const constraints = { video: !isAudioOnly, audio: true };
+                streamInstance = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                if (!isAudioOnly) {
+                    document.getElementById('webcamPreview').srcObject = streamInstance;
+                }
+                
+                const mimeType = isAudioOnly ? 'audio/webm' : 'video/webm';
+                mediaRecorder = new MediaRecorder(streamInstance, { mimeType: mimeType });
+                recordedChunks = [];
+                
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    
+                    const timestamp = Date.now();
+                    const prefix = isAudioOnly ? 'Audio' : 'Video';
+
+                    const btnPC = document.getElementById('downloadPC');
+                    btnPC.href = url;
+                    btnPC.download = `TCAS_${selectedFaculty}_${prefix}_Step_${currentStepIndex + 1}_${timestamp}.webm`;
+
+                    const btnMobile = document.getElementById('downloadMobile');
+                    btnMobile.href = url;
+                    btnMobile.download = `TCAS_${selectedFaculty}_${prefix}_Step_${currentStepIndex + 1}_${timestamp}.mp4`;
+
+                    document.getElementById('actionContainer').classList.remove('hidden');
+                };
+
+                document.getElementById('btnStart').classList.add('hidden');
+                document.getElementById('btnRecord').classList.remove('hidden');
+            } catch (err) {
+                alert('ไม่สามารถเข้าถึงอุปกรณ์ (กล้อง/ไมโครโฟน) ได้: ' + err.message);
+            }
+        }
+
+        function toggleRecord() {
+            const btn = document.getElementById('btnRecord');
+            const status = document.getElementById('recordingStatus');
+
+            if (mediaRecorder.state === 'inactive') {
+                recordedChunks = [];
+                mediaRecorder.start();
+                startTimer();
+                btn.innerText = '⏹️ หยุดพูด/บันทึกคำตอบข้อนี้';
+                btn.classList.replace('bg-red-600', 'bg-slate-700');
+                status.classList.remove('hidden');
+            } else {
+                mediaRecorder.stop();
+                clearInterval(timerInterval);
+                btn.innerText = '⏺️ บันทึกคำตอบใหม่ (Re-record)';
+                btn.classList.replace('bg-slate-700', 'bg-red-600');
+                status.classList.add('hidden');
+            }
+        }
+
+        function nextStep() {
+            currentStepIndex++;
+            if (currentStepIndex < currentQuestionsList.length) {
+                loadCurrentStepQuestion();
+                document.getElementById('btnRecord').innerText = '⏺️ เริ่มพูดตอบคำถาม';
+                document.getElementById('btnRecord').classList.replace('bg-slate-700', 'bg-red-600');
+            } else {
+                // จบครบทุกสเต็ป แสดงหน้า Dashboard สรุปผล
+                document.getElementById('interviewRoom').classList.add('hidden');
+                document.getElementById('summarySection').classList.remove('hidden');
+                document.getElementById('summaryFaculty').innerText = selectedFaculty;
+                document.getElementById('summaryMajor').innerText = selectedMajor;
+
+                if (streamInstance) {
+                    streamInstance.getTracks().forEach(track => track.stop());
+                }
+            }
+        }
+    </script>
+</body>
+</html>
