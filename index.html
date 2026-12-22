@@ -1073,10 +1073,20 @@
             toast("บันทึกผลการซ้อมแล้ว", "success");
         }
 
+        const SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyNg0gNuDJDJbzDQ3_eZHLhWWt5N1GbCRlIh9QnJTVAHbOkA3V98nkoLlHkl7O1Who/exec";
+
         async function saveCloudHistory(record) {
-            if (!firebaseDb || !firebaseUser) return;
-            try { await firebaseDb.collection("users").doc(firebaseUser.uid).collection("history").add({ ...record, userId: firebaseUser.uid, serverCreatedAt: firebase.firestore.FieldValue.serverTimestamp() }); }
-            catch (err) { toast("บันทึกบนคลาวด์ไม่สำเร็จ แต่ข้อมูลยังอยู่ในเครื่อง", "error"); }
+            if (!SHEETS_WEBHOOK_URL) return;
+            try {
+                await fetch(SHEETS_WEBHOOK_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(record)
+                });
+            } catch (err) {
+                toast("บันทึกบน Google Sheets ไม่สำเร็จ แต่ข้อมูลยังอยู่ในเครื่อง", "error");
+            }
         }
 
         async function downloadAllAsZip() {
