@@ -8,6 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Firebase is optional: add your project config in FIREBASE_CONFIG near the end of this file. -->
+    <script src="firebase-config.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
         :root {
             --bg-page: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f5f3ff 100%);
@@ -140,6 +145,11 @@
         .animate-float-1 { animation: floatSlow 6s ease-in-out infinite; }
         .animate-float-2 { animation: floatSlow 7.5s ease-in-out infinite 1s; }
         .animate-float-3 { animation: floatSlow 8s ease-in-out infinite 2s; }
+        .page-enter { animation: pageEnter .45s ease-out both; }
+        @keyframes pageEnter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .toast { animation: toastIn .3s ease-out both; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+        .chart-bar { min-height: 8px; transition: height .4s ease; }
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; color: black !important; }
@@ -169,6 +179,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <button onclick="signInWithGoogle()" id="loginBtn" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 px-3.5 py-2 rounded-xl transition">เข้าสู่ระบบ</button>
                 <button onclick="openKnowledgeModal()" class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
                     <span>📚</span> <span>คู่มือ & ทริค</span>
                 </button>
@@ -183,8 +194,23 @@
     </header>
 
     <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+        <!-- Landing / Hero -->
+        <section id="heroSection" class="max-w-5xl mx-auto page-enter">
+            <div class="rounded-[2rem] overflow-hidden border border-indigo-100 bg-gradient-to-br from-indigo-700 via-violet-700 to-slate-900 text-white shadow-2xl shadow-indigo-200/60 p-7 sm:p-12 text-center">
+                <span class="inline-flex rounded-full bg-white/15 border border-white/20 px-3 py-1 text-xs font-semibold">TCAS MOCK INTERVIEW STUDIO</span>
+                <h2 class="text-3xl sm:text-5xl font-bold mt-5 leading-tight">ซ้อมให้พร้อม ก่อนวันสัมภาษณ์จริง</h2>
+                <p class="max-w-2xl mx-auto mt-4 text-indigo-100 text-sm sm:text-base">จำลองคำถามตามคณะ อัดวิดีโอหรือเสียง ถอดบทสนทนา และดูพัฒนาการของตัวเองในที่เดียว</p>
+                <button onclick="startSetup()" class="mt-7 bg-white text-indigo-700 hover:bg-indigo-50 px-6 py-3 rounded-2xl font-bold shadow-lg transition">เริ่มซ้อมทันที →</button>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-4 mt-5">
+                <div class="bg-white/80 backdrop-blur p-5 rounded-3xl border border-slate-200 shadow-sm"><div class="text-2xl">🎯</div><h3 class="font-bold mt-2">คำถามหลายสาย</h3><p class="text-xs text-slate-500 mt-1">เลือกคณะ สาขา หรือใส่คำถามเองได้</p></div>
+                <div class="bg-white/80 backdrop-blur p-5 rounded-3xl border border-slate-200 shadow-sm"><div class="text-2xl">🎙️</div><h3 class="font-bold mt-2">อัดและถอดเสียง</h3><p class="text-xs text-slate-500 mt-1">จับจังหวะการพูดและคำติดปาก</p></div>
+                <div class="bg-white/80 backdrop-blur p-5 rounded-3xl border border-slate-200 shadow-sm"><div class="text-2xl">📈</div><h3 class="font-bold mt-2">เห็นพัฒนาการ</h3><p class="text-xs text-slate-500 mt-1">สรุปผล ส่งออก และย้อนดูประวัติ</p></div>
+            </div>
+        </section>
+
         <!-- STEP 1: Setup -->
-        <section id="setupSection" class="max-w-3xl mx-auto">
+        <section id="setupSection" class="max-w-3xl mx-auto hidden page-enter">
             <div class="text-center mb-8">
                 <span class="inline-block text-xs font-semibold tracking-wider uppercase text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full mb-2">Step 1 • Setup</span>
                 <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">เลือกคณะและสาขาวิชาเป้าหมาย</h2>
@@ -209,6 +235,11 @@
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">2. เลือกสาขาวิชา</label>
                         <select id="majorSelect" onchange="updateGuideText()" class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500"></select>
                     </div>
+                </div>
+
+                <div class="mb-6 p-4 bg-violet-50 border border-violet-200 rounded-2xl">
+                    <label class="flex items-center gap-2.5 cursor-pointer text-sm font-bold text-violet-950"><input type="checkbox" id="enableCustomQuestion" onchange="toggleCustomQuestion()" class="w-4 h-4 text-violet-600 rounded"> ✍️ ใช้คำถามที่พิมพ์เอง</label>
+                    <div id="customQuestionWrap" class="hidden mt-3"><textarea id="customQuestionInput" rows="3" placeholder="วางคำถามจากประกาศรับสมัคร หรือพิมพ์คำถามที่อยากซ้อม…" class="w-full p-3 text-sm border border-violet-200 rounded-xl outline-none"></textarea><p class="text-[11px] text-violet-700 mt-1.5">คำถามนี้จะถูกเพิ่มเป็นข้อแรกของการซ้อม</p></div>
                 </div>
 
                 <div class="mb-6">
@@ -330,6 +361,10 @@
                             </div>
                         </div>
                         <p id="currentQuestionText" class="text-base sm:text-lg font-medium leading-relaxed"></p>
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            <button onclick="speakCurrentQuestion()" class="text-xs bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 rounded-xl">🔊 อ่านคำถาม</button>
+                            <button onclick="toggleBookmark()" id="bookmarkBtn" class="text-xs bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 rounded-xl">☆ เก็บไว้ซ้อม</button>
+                        </div>
                         <div class="w-full bg-white/15 h-1.5 rounded-full overflow-hidden mt-5">
                             <div id="timerBar" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full transition-all duration-1000" style="width:100%"></div>
                         </div>
@@ -450,6 +485,10 @@
                     <button onclick="copyAllTranscripts()" class="bg-amber-500 text-white py-3 rounded-2xl text-xs font-semibold">📋 ก๊อปปี้บทพูด</button>
                     <button onclick="window.print()" class="bg-slate-800 text-white py-3 rounded-2xl text-xs font-semibold">📄 พิมพ์ผล</button>
                 </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <button onclick="exportHistoryCsv()" class="border border-indigo-200 text-indigo-700 py-3 rounded-2xl text-xs font-semibold">⬇️ ส่งออกประวัติ .CSV</button>
+                    <button onclick="shareFeedback()" class="border border-emerald-200 text-emerald-700 py-3 rounded-2xl text-xs font-semibold">🔗 คัดลอกสรุปให้เพื่อนช่วยติชม</button>
+                </div>
                 <button onclick="location.reload()" class="text-sm text-slate-500 hover:text-indigo-600">🔄 กลับไปหน้าแรก</button>
             </div>
         </section>
@@ -477,12 +516,16 @@
                 <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
             </div>
             <div id="historyList" class="space-y-3 text-sm"></div>
+            <div id="progressChart" class="mt-5 h-36 flex gap-2 items-end border-b border-slate-200 px-2 pb-2"></div>
+            <p class="text-[11px] text-slate-400 mt-2">กราฟแสดงความเร็วเฉลี่ยต่อรอบ (WPM)</p>
             <div class="mt-5 pt-4 border-t border-slate-100 flex justify-between items-center">
-                <span class="text-xs text-slate-400">บันทึกในเครื่อง (localStorage)</span>
+                <span id="historyStorageLabel" class="text-xs text-slate-400">บันทึกในเครื่อง (localStorage)</span>
                 <button onclick="clearPracticeHistory()" class="text-xs text-rose-600 hover:underline">🗑️ ล้างประวัติ</button>
             </div>
         </div>
     </div>
+
+    <div id="toastContainer" class="fixed z-[100] top-20 right-4 w-[min(92vw,360px)] space-y-2 pointer-events-none"></div>
 
     <script>
         const INTERVIEW_DATA = {
@@ -674,12 +717,44 @@
         let recordedChunks = [], recordedBlobs = [], transcripts = [], stepNotes = [], stepScores = [], stepWpms = [];
         let isRecording = false, isPaused = false, timerInterval = null, secondsLeft = 120, recordStartTime = 0;
         let recognition = null, currentFinalTranscript = "";
+        // Paste Firebase Web configuration here after creating a Firebase project.
+        // Keep Firestore rules restricted to: request.auth.uid == userId.
+        const FIREBASE_CONFIG = window.TCAS_FIREBASE_CONFIG || null;
+        let firebaseDb = null, firebaseUser = null;
 
         window.onload = () => {
             initTheme();
             populateFaculties();
             setupSpeechRecognition();
+            initFirebase();
         };
+
+        function toast(message, type = "info") {
+            const colors = { info: "bg-slate-900", success: "bg-emerald-600", error: "bg-rose-600" };
+            const el = document.createElement("div");
+            el.className = `toast ${colors[type] || colors.info} text-white shadow-xl rounded-2xl px-4 py-3 text-sm pointer-events-auto`;
+            el.textContent = message; document.getElementById("toastContainer").appendChild(el);
+            setTimeout(() => el.remove(), 4200);
+        }
+
+        function startSetup() { document.getElementById("heroSection").classList.add("hidden"); document.getElementById("setupSection").classList.remove("hidden"); }
+        function toggleCustomQuestion() { document.getElementById("customQuestionWrap").classList.toggle("hidden", !document.getElementById("enableCustomQuestion").checked); }
+
+        function initFirebase() {
+            if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("PASTE_") || !window.firebase) return;
+            try {
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                firebaseDb = firebase.firestore();
+                firebase.auth().onAuthStateChanged(user => { firebaseUser = user; updateLoginButton(); });
+            } catch (err) { console.warn("Firebase setup failed", err); }
+        }
+        function updateLoginButton() { const btn = document.getElementById("loginBtn"); if (btn) btn.textContent = firebaseUser ? `👤 ${firebaseUser.displayName || "บัญชีของฉัน"}` : "เข้าสู่ระบบ"; }
+        async function signInWithGoogle() {
+            if (!firebaseDb) return toast("ยังไม่ได้ตั้งค่า Firebase — ใส่ FIREBASE_CONFIG ก่อนใช้งาน", "error");
+            if (firebaseUser) { await firebase.auth().signOut(); return toast("ออกจากระบบแล้ว"); }
+            try { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); toast("เข้าสู่ระบบและพร้อมซิงก์ประวัติแล้ว", "success"); }
+            catch (err) { toast(`เข้าสู่ระบบไม่สำเร็จ: ${err.message}`, "error"); }
+        }
 
         function populateFaculties(filterText = "") {
             const facultySelect = document.getElementById("facultySelect");
@@ -750,6 +825,11 @@
             stepDuration = parseInt(document.getElementById("customDurationSelect").value, 10) || 120;
 
             let qs = [...INTERVIEW_DATA[currentFaculty].majors[currentMajor].questions];
+            const customQuestion = document.getElementById("customQuestionInput").value.trim();
+            if (document.getElementById("enableCustomQuestion").checked) {
+                if (!customQuestion) return toast("กรุณาพิมพ์คำถามที่อยากซ้อมก่อน", "error");
+                qs.unshift({ title: "คำถามที่คุณกำหนด", text: customQuestion, sample: "ตอบให้เป็นโครงสร้าง: เหตุผล → ตัวอย่างจริง → สิ่งที่ได้เรียนรู้" });
+            }
             if (document.getElementById("enableShuffleMode").checked) qs = shuffleArray(qs);
             if (document.getElementById("enablePressureMode").checked) {
                 qs.push(PRESSURE_QUESTIONS[Math.floor(Math.random() * PRESSURE_QUESTIONS.length)]);
@@ -782,7 +862,7 @@
                     document.getElementById("mirrorAudioOnly").classList.add("flex");
                 }
             } catch (err) {
-                alert("ไม่สามารถเข้าถึงกล้องหรือไมโครโฟนได้: " + err.message);
+                toast("ไม่สามารถเข้าถึงกล้องหรือไมโครโฟนได้: " + err.message, "error");
             }
         }
 
@@ -815,6 +895,8 @@
             document.getElementById("stepBadge").textContent = `สเต็ปที่ ${index + 1} จาก ${total}`;
             document.getElementById("stepTitle").textContent = q.title;
             document.getElementById("currentQuestionText").textContent = q.text;
+            const saved = getBookmarks().some(item => item.text === q.text);
+            document.getElementById("bookmarkBtn").textContent = saved ? "★ เก็บไว้ซ้อมแล้ว" : "☆ เก็บไว้ซ้อม";
             document.getElementById("sampleAnswerBox").textContent = q.sample;
             document.getElementById("userNotes").value = stepNotes[index] || "";
             document.getElementById("actionContainer").classList.add("hidden");
@@ -826,7 +908,7 @@
         }
 
         function shuffleRemainingQuestions() {
-            if (isRecording) return alert("กรุณาหยุดบันทึกก่อนสุ่มคำถามใหม่");
+            if (isRecording) return toast("กรุณาหยุดบันทึกก่อนสุ่มคำถามใหม่", "error");
             const pool = [...INTERVIEW_DATA[currentFaculty].majors[currentMajor].questions, ...PRESSURE_QUESTIONS];
             const candidates = pool.filter(q => q.text !== activeQuestions[currentStepIndex].text);
             if (candidates.length) {
@@ -956,7 +1038,7 @@
 
         function copyAllTranscripts() {
             const text = activeQuestions.map((q, i) => `ข้อ ${i + 1}: ${q.title}\nคำถาม: ${q.text}\nคำตอบ: ${transcripts[i] || "-"}\n`).join("\n");
-            navigator.clipboard.writeText(text).then(() => alert("คัดลอกบทถอดเสียงแล้ว"));
+            navigator.clipboard.writeText(text).then(() => toast("คัดลอกบทถอดเสียงแล้ว", "success")).catch(() => toast("คัดลอกไม่สำเร็จ", "error"));
         }
 
         function toggleSampleAnswer() {
@@ -984,8 +1066,17 @@
             document.getElementById("summarySelfScore").textContent = `${total} / ${max} คะแนน`;
             document.getElementById("summaryAvgWpm").textContent = `${avg} คำ/นาที`;
             const hist = JSON.parse(localStorage.getItem("tcas_mock_history") || "[]");
-            hist.unshift({ date: nowStr, faculty: currentFaculty, major: currentMajor, score: `${total}/${max}`, avgWpm: `${avg} คำ/นาที` });
+            const record = { date: nowStr, createdAt: new Date().toISOString(), faculty: currentFaculty, major: currentMajor, score: `${total}/${max}`, scoreValue: total, maxScore: max, avgWpm: avg, transcripts, questions: activeQuestions.map(q => q.text), notes: stepNotes };
+            hist.unshift(record);
             localStorage.setItem("tcas_mock_history", JSON.stringify(hist.slice(0, 20)));
+            saveCloudHistory(record);
+            toast("บันทึกผลการซ้อมแล้ว", "success");
+        }
+
+        async function saveCloudHistory(record) {
+            if (!firebaseDb || !firebaseUser) return;
+            try { await firebaseDb.collection("users").doc(firebaseUser.uid).collection("history").add({ ...record, userId: firebaseUser.uid, serverCreatedAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+            catch (err) { toast("บันทึกบนคลาวด์ไม่สำเร็จ แต่ข้อมูลยังอยู่ในเครื่อง", "error"); }
         }
 
         async function downloadAllAsZip() {
@@ -1005,6 +1096,29 @@
                 const a = document.createElement("a"); a.download = "TCAS_Report_Card.png"; a.href = canvas.toDataURL("image/png"); a.click();
             });
         }
+        function exportHistoryCsv() {
+            const hist = JSON.parse(localStorage.getItem("tcas_mock_history") || "[]");
+            if (!hist.length) return toast("ยังไม่มีประวัติให้ส่งออก", "error");
+            const quote = value => `"${String(value ?? "").replaceAll('"', '""')}"`;
+            const rows = [["วันที่", "คณะ", "สาขา", "คะแนน", "WPM", "บทถอดเสียง"], ...hist.map(x => [x.date, x.faculty, x.major, x.score, x.avgWpm, (x.transcripts || []).join(" | ")])];
+            const blob = new Blob(["\ufeff" + rows.map(row => row.map(quote).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+            const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "TCAS_Practice_History.csv"; a.click(); URL.revokeObjectURL(a.href);
+            toast("ดาวน์โหลดไฟล์ CSV แล้ว", "success");
+        }
+        function speakCurrentQuestion() {
+            if (!("speechSynthesis" in window)) return toast("เบราว์เซอร์นี้ยังไม่รองรับการอ่านออกเสียง", "error");
+            speechSynthesis.cancel(); const utter = new SpeechSynthesisUtterance(activeQuestions[currentStepIndex].text); utter.lang = "th-TH"; utter.rate = .9; speechSynthesis.speak(utter);
+        }
+        function getBookmarks() { try { return JSON.parse(localStorage.getItem("tcas_question_bookmarks") || "[]"); } catch { return []; } }
+        function toggleBookmark() {
+            const q = activeQuestions[currentStepIndex]; let bookmarks = getBookmarks(); const exists = bookmarks.some(x => x.text === q.text);
+            bookmarks = exists ? bookmarks.filter(x => x.text !== q.text) : [{ ...q, faculty: currentFaculty, major: currentMajor }, ...bookmarks];
+            localStorage.setItem("tcas_question_bookmarks", JSON.stringify(bookmarks)); loadStep(currentStepIndex); toast(exists ? "เอาออกจากรายการซ้อมแล้ว" : "บันทึกไว้ในรายการซ้อมแล้ว", "success");
+        }
+        function shareFeedback() {
+            const summary = `ขอความเห็นการซ้อมสัมภาษณ์ TCAS\nคณะ/สาขา: ${currentFaculty} / ${currentMajor}\nคะแนนประเมินตนเอง: ${document.getElementById("summarySelfScore").textContent}\nWPM: ${document.getElementById("summaryAvgWpm").textContent}\n\n${activeQuestions.map((q, i) => `ข้อ ${i + 1}: ${q.text}\nคำตอบ: ${transcripts[i] || "-"}`).join("\n\n")}`;
+            navigator.clipboard.writeText(summary).then(() => toast("คัดลอกสรุปแล้ว ส่งให้เพื่อนช่วยคอมเมนต์ได้เลย", "success"));
+        }
 
         function applyTheme(isDark) {
             document.documentElement.classList.toggle("dark", isDark);
@@ -1022,12 +1136,14 @@
         function openHistoryModal() {
             const hist = JSON.parse(localStorage.getItem("tcas_mock_history") || "[]");
             document.getElementById("historyList").innerHTML = hist.length
-                ? hist.map(x => `<div class="p-3 bg-slate-50 rounded-xl border flex justify-between"><div><strong>${x.major}</strong><div class="text-xs text-slate-500">${x.date}</div></div><div class="text-right text-xs"><strong>${x.score}</strong><div>${x.avgWpm}</div></div></div>`).join("")
-                : `<div class="text-center text-slate-400 py-6">ยังไม่มีประวัติการซ้อม</div>`;
+                ? hist.map(x => `<div class="p-3 bg-slate-50 rounded-xl border flex justify-between"><div><strong>${x.major}</strong><div class="text-xs text-slate-500">${x.date}</div></div><div class="text-right text-xs"><strong>${x.score}</strong><div>${typeof x.avgWpm === "number" ? x.avgWpm + " คำ/นาที" : x.avgWpm}</div></div></div>`).join("")
+                : `<div class="text-center text-slate-400 py-6">🌱 ยังไม่มีประวัติการซ้อม<br><span class="text-xs">เริ่มซ้อมรอบแรกเพื่อปลูกกราฟพัฒนาการของคุณ</span></div>`;
+            const chart = document.getElementById("progressChart"); const recent = hist.slice(0, 10).reverse(); const maxWpm = Math.max(...recent.map(x => Number(x.avgWpm) || parseInt(x.avgWpm) || 0), 1);
+            chart.innerHTML = recent.length ? recent.map((x, i) => { const wpm = Number(x.avgWpm) || parseInt(x.avgWpm) || 0; return `<div class="flex-1 h-full flex flex-col justify-end items-center gap-1" title="รอบ ${i + 1}: ${wpm} WPM"><div class="chart-bar w-full max-w-8 rounded-t-lg bg-gradient-to-t from-indigo-600 to-violet-400" style="height:${Math.max(8, (wpm / maxWpm) * 100)}%"></div><span class="text-[9px] text-slate-400">${i + 1}</span></div>`; }).join("") : `<div class="w-full text-center self-center text-xs text-slate-400">ยังไม่มีข้อมูลสำหรับกราฟ</div>`;
             document.getElementById("historyModal").classList.remove("hidden"); document.getElementById("historyModal").classList.add("flex");
         }
         function closeHistoryModal() { document.getElementById("historyModal").classList.add("hidden"); document.getElementById("historyModal").classList.remove("flex"); }
-        function clearPracticeHistory() { localStorage.removeItem("tcas_mock_history"); openHistoryModal(); }
+        function clearPracticeHistory() { localStorage.removeItem("tcas_mock_history"); openHistoryModal(); toast("ล้างเฉพาะประวัติในเครื่องแล้ว"); }
         function openKnowledgeModal() { document.getElementById("knowledgeModal").classList.remove("hidden"); document.getElementById("knowledgeModal").classList.add("flex"); }
         function closeKnowledgeModal() { document.getElementById("knowledgeModal").classList.add("hidden"); document.getElementById("knowledgeModal").classList.remove("flex"); }
         function goHome() { if (confirm("ต้องการกลับไปหน้าแรกใช่หรือไม่?")) location.reload(); }
